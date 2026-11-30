@@ -110,7 +110,7 @@
 
     const hint = pipWindow.document.createElement('div');
     hint.className = 'touchfish-pip-hint';
-    hint.textContent = '滑鼠移入顯示影片';
+    hint.textContent = '滑鼠移入顯示影片，按住 Ctrl 維持顯示；按住 Alt 觀看，放開即暫停';
     pipWindow.document.body.appendChild(hint);
 
     const controls = pipWindow.document.createElement('div');
@@ -174,38 +174,110 @@
     const IDLE_DIM_MS = 3000;
     let lastMoveAt = 0;
     let watchdog = null;
+    let pointerInside = false;
+    let ctrlHeld = false;
+    let altHeld = false;
+    let dimAfterAltRelease = false;
 
-    // 離開事件可能漏發，變亮期間輪詢 :hover 與滑鼠閒置時間作為保險
-    const setActive = (isActive) => {
-      pipWindow.document.body.classList.toggle('touchfish-pip-active', isActive);
-      if (isActive && watchdog === null) {
+    const isPointerActive = () =>
+      pointerInside && Date.now() - lastMoveAt <= IDLE_DIM_MS;
+
+    const setAltHeld = (isHeld) => {
+      const wasHeld = altHeld;
+      altHeld = isHeld;
+      if (!wasHeld && isHeld) {
+        dimAfterAltRelease = false;
+        if (video.paused) video.play().catch(() => {});
+      }
+      if (wasHeld && !isHeld) {
+        dimAfterAltRelease = true;
+        video.pause();
+      }
+    };
+
+    // 鍵盤狀態只能由 PiP 文件收到的事件追蹤，Ctrl／Alt 釋放或視窗失焦時要明確清除。
+    // 離開事件可能漏發，滑鼠仍在視窗時輪詢閒置時間作為保險。
+    const updateActive = () => {
+      pipWindow.document.body.classList.toggle(
+        'touchfish-pip-active',
+        !dimAfterAltRelease && (ctrlHeld || altHeld || isPointerActive())
+      );
+      if (pointerInside && watchdog === null) {
         watchdog = setInterval(() => {
-          const hovering = pipWindow.document.body.matches(':hover');
-          if (!hovering || Date.now() - lastMoveAt > IDLE_DIM_MS) setActive(false);
+          if (!pipWindow.document.body.matches(':hover')) pointerInside = false;
+          updateActive();
         }, 300);
-      } else if (!isActive && watchdog !== null) {
+      } else if (!pointerInside && watchdog !== null) {
         clearInterval(watchdog);
         watchdog = null;
       }
     };
 
-    pipWindow.document.addEventListener('mousemove', () => {
+    pipWindow.document.addEventListener('mousemove', (event) => {
+      pointerInside = true;
+      ctrlHeld = event.ctrlKey;
+      setAltHeld(event.altKey);
       lastMoveAt = Date.now();
-      setActive(true);
+      updateActive();
     });
-    pipWindow.addEventListener('pagehide', () => setActive(false), { once: true });
-    pipWindow.document.body.addEventListener('mouseenter', () => {
+    pipWindow.document.addEventListener('keydown', (event) => {
+      if (event.key === 'Control' || event.ctrlKey) {
+        ctrlHeld = true;
+        dimAfterAltRelease = false;
+      }
+      if (event.key === 'Alt' || event.altKey) {
+        event.preventDefault();
+        setAltHeld(true);
+      }
+      updateActive();
+    });
+    pipWindow.document.addEventListener('keyup', (event) => {
+      if (event.key === 'Control' || !event.ctrlKey) {
+        ctrlHeld = false;
+      }
+      if (event.key === 'Alt' || !event.altKey) {
+        setAltHeld(false);
+      }
+      updateActive();
+    });
+    pipWindow.addEventListener(
+      'pagehide',
+      () => {
+        pointerInside = false;
+        ctrlHeld = false;
+        altHeld = false;
+        updateActive();
+      },
+      { once: true }
+    );
+    pipWindow.document.body.addEventListener('mouseenter', (event) => {
+      pointerInside = true;
+      ctrlHeld = event.ctrlKey;
+      setAltHeld(event.altKey);
+      dimAfterAltRelease = false;
       lastMoveAt = Date.now();
-      setActive(true);
+      updateActive();
     });
-    pipWindow.document.body.addEventListener('mouseleave', () => setActive(false));
+    pipWindow.document.body.addEventListener('mouseleave', () => {
+      pointerInside = false;
+      updateActive();
+    });
     // mouseleave 在無邊框浮動視窗上偶爾不會觸發（快速移出/視窗邊緣），
     // 用 relatedTarget 為 null 判斷滑鼠真正離開整份文件，作為補強
     pipWindow.document.addEventListener('mouseout', (event) => {
-      if (!event.relatedTarget) setActive(false);
+      if (!event.relatedTarget) {
+        pointerInside = false;
+        updateActive();
+      }
     });
-    // 視窗失焦（例如被切走）時強制回到隱形狀態，符合預設隱形的安全預期
-    pipWindow.addEventListener('blur', () => setActive(false));
+    // 視窗失焦後無法持續接收 keyup；清除狀態可避免 Ctrl／Alt 卡住，
+    // Alt 模式失焦時也視為已釋放並暫停影片。
+    pipWindow.addEventListener('blur', () => {
+      pointerInside = false;
+      ctrlHeld = false;
+      setAltHeld(false);
+      updateActive();
+    });
 
     // 使用者關閉 PiP 視窗（或返回分頁）時，把影片搬回原頁面
     pipWindow.addEventListener('pagehide', () => restoreVideo(), { once: true });
