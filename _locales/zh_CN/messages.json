@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "TouchFishPiP 摸鱼画中画"
+  },
+  "extensionDescription": {
+    "message": "为网页视频建立低调的画中画窗口，默认模糊保护隐私，并提供快捷播放控制。"
+  },
+  "actionTitle": {
+    "message": "打开／关闭摸鱼画中画"
+  }
+}

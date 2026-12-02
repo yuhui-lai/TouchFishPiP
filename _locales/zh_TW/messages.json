@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "TouchFishPiP 摸魚畫中畫"
+  },
+  "extensionDescription": {
+    "message": "為網頁影片建立低調的子母畫面視窗，預設模糊保護隱私，並提供快速播放控制。"
+  },
+  "actionTitle": {
+    "message": "開啟／關閉摸魚畫中畫"
+  }
+}

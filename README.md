@@ -36,6 +36,18 @@ TouchFishPiP/
 4. 選擇本專案資料夾 `TouchFishPiP`（包含 `manifest.json` 的那層）。
 5. 確認擴充功能已啟用。
 
+## Chrome Web Store 全市場發布
+
+`manifest.json` 的 `default_locale` 與 `_locales` 只負責擴充功能名稱、說明與工具列提示的語系顯示；能否在台灣或其他國家／地區搜尋到，取決於 Chrome Web Store 開發人員後台的地區設定。
+
+在每次提交商店版本時，請確認：
+
+1. **Store listing → Localized store listing** 至少建立英文與繁體中文（台灣）版本。
+2. 在名稱、簡短說明與完整說明中包含 `TouchFishPiP`、`Picture-in-Picture`／`PiP`，以及 `畫中畫` 等實際搜尋關鍵字。
+3. **Distribution → Regions and countries** 選取所有支援的地區，且不要排除台灣。
+4. **Privacy practices**、權限說明與隱私權政策均已填妥，避免因審核未完成而無法公開搜尋。
+5. 選擇公開發布而非私人、受信任測試者或非公開發行，待新版本通過審核後，再等待搜尋索引更新。
+
 ## 使用方式
 
 1. 前往任何有 `<video>` 的網頁（例如影音串流網站）。

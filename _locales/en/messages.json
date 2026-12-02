@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "TouchFishPiP - Picture-in-Picture"
+  },
+  "extensionDescription": {
+    "message": "A discreet Picture-in-Picture window for web videos, with privacy blur and quick playback controls."
+  },
+  "actionTitle": {
+    "message": "Open or close TouchFishPiP"
+  }
+}
